@@ -145,10 +145,14 @@
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Kategori</label>
-            <select id="inp-cat"></select>
+            <label class="form-label">Sumber / Simpan Di</label>
+            <select id="inp-wallet">
+              <option value="mbanking">🏦 M-Banking</option>
+              <option value="dompet">👛 Dompet</option>
+            </select>
           </div>
         </div>
+        
         <div class="form-grid three">
           <div class="form-group" style="grid-column:span 2">
             <label class="form-label">Keterangan</label>
@@ -159,10 +163,14 @@
             <input type="date" id="inp-date">
           </div>
         </div>
-        <div class="form-grid">
+        <div class="form-grid three">
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select id="inp-cat"></select>
+          </div>
           <div class="form-group">
             <label class="form-label">Jumlah (Rp)</label>
-           <input type="text" id="inp-amount" placeholder="0" oninput="formatInputRupiah(this)"> 
+           <input type="text" id="inp-amount" placeholder="0" oninput="formatInputRupiah(this)">
           </div>
           <div class="form-group" id="ratio-group">
             <label class="form-label">Golongan 50/30/20</label>
@@ -173,7 +181,7 @@
             </select>
           </div>
         </div>
-        <button class="btn-primary" onclick="addTransaction()">➕ Simpan Transaksi</button>
+        <button class="btn-primary" onclick="addTransaction()" style="margin-top: 10px;">➕ Simpan Transaksi</button>
         <div class="msg" id="catat-msg"></div>
       </div>
       <div class="card glass" style="margin-top:1rem">
@@ -193,6 +201,11 @@
         <div class="filter-bar">
           <input type="text" id="search-input" placeholder="🔍 Cari transaksi..." oninput="renderHistory()">
           <select id="fil-month-h" onchange="renderHistory()"><option value="all">Semua bulan</option></select>
+          <select id="fil-wallet-h" onchange="renderHistory()">
+            <option value="all">Semua Dompet/Bank</option>
+            <option value="mbanking">M-Banking</option>
+            <option value="dompet">Dompet</option>
+          </select>
           <select id="fil-type-h" onchange="renderHistory()">
             <option value="all">Semua tipe</option>
             <option value="out">Pengeluaran</option>
