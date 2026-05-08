@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duit Tracker Pro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- animated canvas bg -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ========== LOGIN ========== -->
+<div id="login-screen">
+  <div class="login-wrap">
+
+    <!-- LEFT -->
+    <div class="login-left">
+      <div class="l-blob l-blob-1"></div>
+      <div class="l-blob l-blob-2"></div>
+      <div class="l-blob l-blob-3"></div>
+
+      <div class="login-left-top">
+        <div class="login-left-logo-icon">💰</div>
+        <span class="login-left-brand">Duit Tracker Pro</span>
+      </div>
+
+      <div class="login-left-bottom">
+        <div class="login-left-eyebrow">Kelola keuanganmu</div>
+        <div class="login-left-headline">
+          Catat setiap <em>rupiah,</em><br>raih setiap tujuan.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="login-right">
+      <span class="login-star">✦</span>
+      <h1 class="login-title">Masuk ke akun</h1>
+      <p class="login-sub">Masukkan PIN untuk melanjutkan ke dashboard.</p>
+
+      <span class="login-label">Akun</span>
+      <div class="single-account">
+        <div class="single-account-avatar" id="login-avatar">👤</div>
+        <div>
+          <div class="single-account-name" id="login-name">Pengguna</div>
+          <div class="single-account-role">Akun Utama</div>
+        </div>
+      </div>
+
+      <span class="login-label">PIN (4 digit)</span>
+      <div class="pin-row">
+        <input class="pin-input" type="password" id="pin-input"
+          maxlength="4" inputmode="numeric" pattern="[0-9]*"
+          placeholder="••••••••" onkeydown="if(event.key==='Enter') doLogin()">
+      </div>
+      <div class="login-error" id="login-error">❌ PIN salah, coba lagi.</div>
+
+      <button class="login-btn" onclick="doLogin()">Masuk →</button>
+
+      <p class="login-hint">💡 PIN default: <strong>1234</strong> · Bisa diubah di Pengaturan</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== APP ========== -->
+<div class="app-shell">
+
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-logo">💰</div>
+      <div>
+        <div class="topbar-title">Duit Tracker Pro</div>
+        <div class="topbar-sub">Catat · Sadar · Kontrol · Berkembang</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="topbar-date" id="topbar-date"></div>
+      <div class="user-badge" onclick="logout()">
+        <div class="user-badge-avatar" id="topbar-avatar">👤</div>
+        <div>
+          <div id="topbar-username">Pengguna</div>
+          <div class="user-badge-logout">Logout →</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-btn" onclick="showPage('catat',this)">➕ Catat</button>
+    <button class="nav-btn" onclick="showPage('riwayat',this)">📋 Riwayat</button>
+    <button class="nav-btn" onclick="showPage('analisa',this)">📈 Analisa</button>
+    <button class="nav-btn" onclick="showPage('ekspor',this)">📥 Ekspor</button>
+    <button class="nav-btn" onclick="showPage('pengaturan',this)">⚙️ Pengaturan</button>
+  </nav>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="metric-grid" id="metrics"></div>
+      <div class="charts-grid">
+        <div class="card glass">
+          <div class="card-title">Pengeluaran per kategori</div>
+          <div class="chart-wrap"><canvas id="chartCat"></canvas></div>
+        </div>
+        <div class="card glass">
+          <div class="card-title">Tren 6 bulan</div>
+          <div class="chart-wrap"><canvas id="chartTrend"></canvas></div>
+        </div>
+      </div>
+      <div class="card glass">
+        <div class="card-title">Rasio 50/30/20 bulan ini</div>
+        <div class="ratio-bar" id="ratioBar"></div>
+        <div class="ratio-legend" style="margin-bottom:10px">
+          <div class="rl-item"><div class="rl-dot" style="background:var(--primary)"></div><span id="rl-needs">Kebutuhan</span></div>
+          <div class="rl-item"><div class="rl-dot" style="background:var(--amber)"></div><span id="rl-wants">Keinginan</span></div>
+          <div class="rl-item"><div class="rl-dot" style="background:var(--green)"></div><span id="rl-savings">Tabungan</span></div>
+        </div>
+        <div id="ratio-tip" class="tip-box" style="display:none"></div>
+      </div>
+      <div class="card glass" style="margin-top:1rem">
+        <div class="card-title">Transaksi terbaru</div>
+        <div id="recent-list"></div>
+      </div>
+    </div>
+
+    <!-- CATAT -->
+    <div id="page-catat" class="page">
+      <div class="section-title">Catat transaksi</div>
+      <div class="card glass">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Tipe</label>
+            <select id="inp-type" onchange="updateCatOptions()">
+              <option value="out">💸 Pengeluaran</option>
+              <option value="in">💵 Pemasukan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select id="inp-cat"></select>
+          </div>
+        </div>
+        <div class="form-grid three">
+          <div class="form-group" style="grid-column:span 2">
+            <label class="form-label">Keterangan</label>
+            <input type="text" id="inp-desc" placeholder="Contoh: Makan siang di warteg...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tanggal</label>
+            <input type="date" id="inp-date">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Jumlah (Rp)</label>
+           <input type="text" id="inp-amount" placeholder="0" oninput="formatInputRupiah(this)"> 
+          </div>
+          <div class="form-group" id="ratio-group">
+            <label class="form-label">Golongan 50/30/20</label>
+            <select id="inp-ratio">
+              <option value="needs">🔵 Kebutuhan (50)</option>
+              <option value="wants">🟡 Keinginan (30)</option>
+              <option value="savings">🟢 Tabungan (20)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addTransaction()">➕ Simpan Transaksi</button>
+        <div class="msg" id="catat-msg"></div>
+      </div>
+      <div class="card glass" style="margin-top:1rem">
+        <div class="card-title">Panduan kategori</div>
+        <table style="width:100%;font-size:13px;border-collapse:collapse">
+          <tr><td style="padding:7px 0;color:var(--gray-mid)">🔵 Kebutuhan</td><td style="padding:7px 0;color:#AAA">Makan, transportasi, tagihan, sewa, kesehatan</td></tr>
+          <tr><td style="padding:7px 0;color:var(--gray-mid)">🟡 Keinginan</td><td style="padding:7px 0;color:#AAA">Hiburan, belanja, makan di luar, langganan</td></tr>
+          <tr><td style="padding:7px 0;color:var(--gray-mid)">🟢 Tabungan</td><td style="padding:7px 0;color:#AAA">Investasi, dana darurat, tabungan tujuan</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIWAYAT -->
+    <div id="page-riwayat" class="page">
+      <div class="section-title">Riwayat transaksi</div>
+      <div class="card glass">
+        <div class="filter-bar">
+          <input type="text" id="search-input" placeholder="🔍 Cari transaksi..." oninput="renderHistory()">
+          <select id="fil-month-h" onchange="renderHistory()"><option value="all">Semua bulan</option></select>
+          <select id="fil-type-h" onchange="renderHistory()">
+            <option value="all">Semua tipe</option>
+            <option value="out">Pengeluaran</option>
+            <option value="in">Pemasukan</option>
+          </select>
+          <select id="fil-cat-h" onchange="renderHistory()"><option value="all">Semua kategori</option></select>
+        </div>
+        <div id="history-list"></div>
+        <div id="history-total" style="margin-top:10px;font-size:12px;color:var(--gray-mid);text-align:right"></div>
+      </div>
+    </div>
+
+    <!-- ANALISA -->
+    <div id="page-analisa" class="page">
+      <div class="section-title">Analisa keuangan</div>
+      <div class="card glass">
+        <div class="card-title">Ringkasan per bulan</div>
+        <div style="overflow-x:auto">
+          <table class="trend-table">
+            <thead><tr><th>Bulan</th><th>Pemasukan</th><th>Pengeluaran</th><th>Saldo</th><th>Status</th></tr></thead>
+            <tbody id="monthly-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card glass" style="margin-top:1rem">
+        <div class="card-title">Top pengeluaran terbesar</div>
+        <div id="top-spending"></div>
+      </div>
+      <div class="card glass" style="margin-top:1rem">
+        <div class="card-title">Pencapaian rasio 50/30/20</div>
+        <div id="ratio-analisa"></div>
+      </div>
+    </div>
+
+    <!-- EKSPOR -->
+    <div id="page-ekspor" class="page">
+      <div class="section-title">Ekspor ke Excel</div>
+      <div class="card glass">
+        <div class="card-title">Filter data ekspor</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Periode</label>
+            <select id="fil-month-e"><option value="all">Semua bulan</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipe transaksi</label>
+            <select id="fil-type-e">
+              <option value="all">Semua tipe</option>
+              <option value="out">Pengeluaran</option>
+              <option value="in">Pemasukan</option>
+            </select>
+          </div>
+        </div>
+        <div id="ekspor-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem"></div>
+      </div>
+      <div class="card glass">
+        <div class="card-title">Pilih sheet</div>
+        <div class="sheet-grid">
+          <div class="sheet-opt selected" id="opt-tx" onclick="toggleSheet('tx',this)">
+            <div class="sheet-icon">📋</div>
+            <div><div style="font-size:13px;font-weight:600;color:#DDD">Riwayat transaksi</div><div style="font-size:11px;color:var(--gray-mid);margin-top:2px">Semua data</div></div>
+          </div>
+          <div class="sheet-opt selected" id="opt-summary" onclick="toggleSheet('summary',this)">
+            <div class="sheet-icon">📅</div>
+            <div><div style="font-size:13px;font-weight:600;color:#DDD">Ringkasan bulanan</div><div style="font-size:11px;color:var(--gray-mid);margin-top:2px">Per bulan</div></div>
+          </div>
+          <div class="sheet-opt selected" id="opt-cat" onclick="toggleSheet('cat',this)">
+            <div class="sheet-icon">🏷️</div>
+            <div><div style="font-size:13px;font-weight:600;color:#DDD">Per kategori</div><div style="font-size:11px;color:var(--gray-mid);margin-top:2px">Breakdown kategori</div></div>
+          </div>
+          <div class="sheet-opt selected" id="opt-ratio" onclick="toggleSheet('ratio',this)">
+            <div class="sheet-icon">⚖️</div>
+            <div><div style="font-size:13px;font-weight:600;color:#DDD">Rasio 50/30/20</div><div style="font-size:11px;color:var(--gray-mid);margin-top:2px">Analisa rasio</div></div>
+          </div>
+        </div>
+      </div>
+      <div id="export-progress" style="display:none">
+        <div class="progress-bar"><div class="progress-fill" id="exp-fill" style="width:0%"></div></div>
+      </div>
+      <button class="btn-primary" id="btn-export" onclick="doExport()" style="margin-top:4px">📥 Unduh File Excel</button>
+      <div class="msg" id="export-msg"></div>
+    </div>
+
+    <!-- PENGATURAN -->
+    <div id="page-pengaturan" class="page">
+      <div class="section-title">Pengaturan</div>
+      <div class="card glass">
+        <div class="card-title">Target anggaran bulanan</div>
+        <div class="form-group" style="margin-bottom:10px">
+          <label class="form-label">Anggaran pengeluaran (Rp)</label>
+          <input type="text" id="inp-budget" placeholder="Contoh: 5.000.000" oninput="formatInputRupiah(this); saveBudget(this.value.replace(/\./g, ''))">
+        </div>
+        <div id="budget-info" style="font-size:12px;color:var(--gray-mid)"></div>
+      </div>
+      <div class="card glass" style="margin-top:1rem">
+        <div class="card-title">Reminder &amp; notifikasi</div>
+        <div class="reminder-row">
+          <div><div style="font-size:13px;font-weight:600;color:#DDD">Reminder catat harian</div><div style="font-size:11px;color:var(--gray-mid);margin-top:2px">Setiap hari pukul 20:00</div></div>
+          <label class="toggle"><input type="checkbox" id="rem-daily" onchange="saveReminder('daily',this.checked)"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="reminder-row">
+          <div><div style="font-size:13px;font-weight:600;color:#DDD">Laporan mingguan</div><div style="font-size:11px;color:var(--gray-mid);margin-top:2px">Tiap Minggu pagi</div></div>
+          <label class="toggle"><input type="checkbox" id="rem-weekly" onchange="saveReminder('weekly',this.checked)"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="reminder-row">
+          <div><div style="font-size:13px;font-weight:600;color:#DDD">Alert anggaran 80%</div><div style="font-size:11px;color:var(--gray-mid);margin-top:2px">Notifikasi jika melebihi 80%</div></div>
+          <label class="toggle"><input type="checkbox" id="rem-budget" onchange="saveReminder('budget',this.checked)"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="msg" id="rem-msg"></div>
+      </div>
+      <div class="card glass" style="margin-top:1rem">
+        <div class="card-title">Profil</div>
+        <div class="form-group" style="margin-bottom:10px">
+          <label class="form-label">Nama akun</label>
+          <input type="text" id="inp-name" placeholder="Nama kamu" oninput="saveName(this.value)">
+        </div>
+      </div>
+      <div class="card glass" style="margin-top:1rem">
+        <div class="card-title">Ubah PIN</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">PIN baru (4 digit)</label>
+            <input type="password" id="inp-pin-new" maxlength="4" inputmode="numeric" placeholder="••••">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Konfirmasi PIN</label>
+            <input type="password" id="inp-pin-confirm" maxlength="4" inputmode="numeric" placeholder="••••">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="savePin()" style="margin-top:4px">🔐 Simpan PIN</button>
+        <div class="msg" id="pin-msg"></div>
+      </div>
+      <div class="card glass" style="margin-top:1rem;border-color:rgba(255,90,95,0.2)">
+        <div class="card-title" style="color:var(--red)">Zona bahaya</div>
+        <p style="font-size:12px;color:var(--gray-mid);margin-bottom:12px">Hapus semua data transaksi. Tidak bisa dibatalkan.</p>
+        <button class="btn-outline" style="color:var(--red);border-color:rgba(255,90,95,0.3)" onclick="confirmReset()">🗑️ Hapus semua data</button>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app-shell -->
+
+<script src="script.js"></script>
+</body>
+</html>
