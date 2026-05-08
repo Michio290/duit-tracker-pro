@@ -32,6 +32,30 @@
   draw();
 })();
 
+/* ===== LOGIN LEFT PARTICLES ===== */
+(function spawnParticles() {
+  const left = document.querySelector('.login-left');
+  if (!left) return;
+  function makeParticle() {
+    const p = document.createElement('div');
+    const size = Math.random() * 4 + 2;
+    const x = Math.random() * 100;
+    const dur = Math.random() * 4 + 3;
+    const delay = Math.random() * 5;
+    p.style.cssText = `
+      position:absolute;bottom:${Math.random()*30}%;left:${x}%;
+      width:${size}px;height:${size}px;border-radius:50%;
+      background:rgba(255,255,255,${Math.random()*0.3+0.1});
+      pointer-events:none;z-index:1;
+      animation:particleDrift ${dur}s ease-in ${delay}s infinite;
+    `;
+    left.appendChild(p);
+    setTimeout(() => p.remove(), (dur + delay) * 1000 * 2);
+  }
+  for (let i = 0; i < 12; i++) makeParticle();
+  setInterval(makeParticle, 800);
+})();
+
 /* ===== CONSTANTS ===== */
 const MONTHS  = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
 const CAT_OUT = ['🍜 Makanan','🚗 Transportasi','🛍 Belanja','🎮 Hiburan','❤️ Kesehatan','📋 Tagihan','🏠 Sewa','💡 Listrik/Air','📦 Lainnya'];
@@ -57,15 +81,26 @@ function doLogin() {
   const pin  = document.getElementById('pin-input').value;
   const auth = getUserAuth();
   if (pin === auth.pin) {
-    loadUserData();
-    document.getElementById('login-screen').classList.add('hidden');
-    updateTopbarUser();
-    renderDashboard();
-    populateFilters();
+    const loginBtn = document.querySelector('.login-btn');
+    loginBtn.textContent = '✓ Masuk...';
+    loginBtn.style.background = 'linear-gradient(135deg,#10B981,#059669)';
+    setTimeout(() => {
+      loadUserData();
+      document.getElementById('login-screen').classList.add('hidden');
+      updateTopbarUser();
+      renderDashboard();
+      populateFilters();
+    }, 400);
   } else {
     const err = document.getElementById('login-error');
     err.style.display = 'block'; err.textContent = '❌ PIN salah, coba lagi.';
-    document.getElementById('pin-input').value = ''; document.getElementById('pin-input').focus();
+    const pinInput = document.getElementById('pin-input');
+    pinInput.value = '';
+    // shake animation
+    pinInput.style.animation = 'none';
+    pinInput.offsetHeight; // reflow
+    pinInput.style.animation = 'pinShake 0.4s cubic-bezier(.36,.07,.19,.97) both';
+    setTimeout(() => { pinInput.style.animation = ''; pinInput.focus(); }, 450);
   }
 }
 
